@@ -18,10 +18,14 @@ function makeAuthCookie(payload) {
 }
 
 describe("Health and Auth Guardrails", () => {
-  test("GET /health returns 200", async () => {
+  test("GET /health and GET / return 200", async () => {
     const res = await request(app).get("/health");
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ success: true, message: "ok" });
+
+    const rootRes = await request(app).get("/");
+    expect(rootRes.statusCode).toBe(200);
+    expect(rootRes.body.success).toBe(true);
   });
 
   test("Protected routes reject unauthenticated requests with 401", async () => {

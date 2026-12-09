@@ -1,29 +1,32 @@
 import express from "express";
-import dotenv from "dotenv";
+import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import helmet from "helmet";
 import errorHandler from "./middleware/errorHandler.js";
 import studentRouter from "./route/studentRouter.js";
 
-dotenv.config({ quiet: true });
-
 const app = express();
-const allowedOrigins = new Set([
-  "http://localhost:5173",
-  ...(process.env.CLIENT_URL || "")
+
+export function getAllowedOrigins() {
+  const configured = (process.env.CLIENT_URL || "")
     .split(",")
     .map((origin) => origin.trim())
-    .filter(Boolean),
-]);
+    .filter(Boolean);
+
+  return Array.from(new Set([...configured, "http://localhost:5173"]));
+}
+
+const allowedOrigins = getAllowedOrigins();
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.has(origin)) {
+      if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Origin is not allowed by CORS"));
+      const err = new Error(`CORS blocked for origin: ${origin}`);
+      err.statusCode = 403;
+      return callback(err);
     },
     credentials: true,
   })
@@ -39,7 +42,7 @@ app.get("/health", (req, res) => {
 });
 
 app.get("/", (req, res) => {
-  res.status(200).json({ success: true, message: "Student Management API" });
+  res.status(200).json({ success: true, message: "Student Management API is running" });
 });
 
 app.use(errorHandler);
