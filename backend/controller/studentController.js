@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { timingSafeEqual } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import Student from "../model/Student.js";
@@ -28,7 +29,7 @@ function getCookieOptions() {
 
 export const registerStudent = async (req, res, next) => {
   try {
-    const { name, email, department, age, password } = req.body;
+    const { name, email, department, age, password, adminBootstrapKey } = req.body;
 
     const existing = await Student.findOne({ email });
     if (existing) {
@@ -36,13 +37,19 @@ export const registerStudent = async (req, res, next) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    const expectedBootstrapKey = process.env.ADMIN_BOOTSTRAP_KEY || "";
+    const providedBootstrapKey = typeof adminBootstrapKey === "string" ? adminBootstrapKey : "";
+    const isValidBootstrapKey = expectedBootstrapKey.length > 0 &&
+      Buffer.byteLength(expectedBootstrapKey) === Buffer.byteLength(providedBootstrapKey) &&
+      timingSafeEqual(Buffer.from(expectedBootstrapKey), Buffer.from(providedBootstrapKey));
+    const isFirstAccount = (await Student.countDocuments()) === 0;
     const student = await Student.create({
       name,
       email,
       department,
       age,
       password: hashedPassword,
-      role: "student",
+      role: isFirstAccount && isValidBootstrapKey ? "admin" : "student",
     });
 
     logger.info("Student registered successfully", { StudentId: student._id });

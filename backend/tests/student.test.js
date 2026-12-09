@@ -21,7 +21,7 @@ describe("Health and Auth Guardrails", () => {
   test("GET /health returns 200", async () => {
     const res = await request(app).get("/health");
     expect(res.statusCode).toBe(200);
-    expect(res.body.status).toBe("healthy");
+    expect(res.body).toEqual({ success: true, message: "ok" });
   });
 
   test("Protected routes reject unauthenticated requests with 401", async () => {

@@ -6,6 +6,7 @@ node_modules/
 .env.*
 !.env.example
 !**/.env.example
+.vercel/
 
 # Build output
 build/
@@ -16,6 +17,7 @@ coverage/
 logs/
 backend/logs/
 backend/uploads/
+uploads/
 *.log
 npm-debug.log*
 

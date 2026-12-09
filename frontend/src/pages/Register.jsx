@@ -26,6 +26,7 @@ function Register() {
       department: String(raw.department || "").trim(),
       age: Number(raw.age),
       password: String(raw.password || ""),
+      adminBootstrapKey: String(raw.adminBootstrapKey || ""),
     };
 
     try {
@@ -88,6 +89,16 @@ function Register() {
               minLength={6}
               placeholder="Password"
               required
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="reg-admin-key">Admin setup key (optional)</Label>
+            <Input
+              id="reg-admin-key"
+              name="adminBootstrapKey"
+              type="password"
+              autoComplete="off"
+              placeholder="Only provided by the site owner"
             />
           </div>
           {error && (
