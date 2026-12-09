@@ -1,5 +1,20 @@
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY})
+let cachedClient = null;
+let cachedApiKey = null;
 
-export default ai;
+export function getGeminiClient() {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return null;
+  }
+
+  if (!cachedClient || cachedApiKey !== apiKey) {
+    cachedClient = new GoogleGenAI({ apiKey });
+    cachedApiKey = apiKey;
+  }
+
+  return cachedClient;
+}
+
+export default getGeminiClient;

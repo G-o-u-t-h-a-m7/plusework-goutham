@@ -1,8 +1,15 @@
-import {rateLimit} from "express-rate-limit"
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 
-const aiRateLimiter= rateLimit({windowMs:1*60*1000,limit:5,
-    standardHeaders:true,legacyHeaders:false,
-    message:{success:false,message:"too many AI request.Please try again later."}
+const aiRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 5,
+  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many AI requests. Please try again later.",
+  },
 });
 
-export default aiRateLimiter
+export default aiRateLimiter;

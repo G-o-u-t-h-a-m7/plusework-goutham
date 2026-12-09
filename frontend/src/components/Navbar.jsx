@@ -1,32 +1,50 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React from "react";
+import { Link } from "react-router-dom";
 
-function Navbar({onLogout}) {
-    const [logoutError, setLogoutError] = React.useState("")
+function Navbar({ user, onLogout }) {
+  const [logoutError, setLogoutError] = React.useState("");
 
-    const handleLogout = async () => {
-        setLogoutError("")
-        try {
-            await onLogout()
-        } catch (error) {
-            setLogoutError(error.message)
-        }
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await onLogout();
+    } catch (error) {
+      setLogoutError(error.message || "Logout failed");
     }
+  };
 
-    return(
-           <nav className='bg-sky-300 border-b border-gray-200 px-6 py-4 flex items-center justify-between'>
-                <div> <h1 className='text-xl font-bold cursor-pointer'>Student Management System</h1>
-                </div>
-                <div className='flex flex-row-1 gap-4'>
-                <Link to='/login' className='text-lg cursor-pointer hover:text-blue-500 hover:text-xl'>Login</Link>
-                <Link to ='/' className='text-lg cursor-pointer hover:text-blue-500 hover:text-xl'>Dashboard</Link>
-                <Link to='/profile' className='text-lg cursor-pointer hover:text-blue-500 hover:text-xl'> Profile </Link>
-                <Link to='/register' className='text-lg cursor-pointer hover:text-blue-500 hover:text-xl'> Register </Link>
-                <button type='button' onClick={handleLogout} className='text-lg cursor-pointer hover:text-blue-500 hover:text-xl'>Logout</button>
-                </div>
-                {logoutError && <p role='alert' className='text-red-700'>{logoutError}</p>}
-            </nav>
-    )
+  return (
+    <nav className="bg-sky-300 border-b border-gray-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 className="text-xl font-bold">Student Management System</h1>
+        {user && (
+          <p className="text-xs text-slate-800">
+            Signed in as {user.name} ({user.role || "student"})
+          </p>
+        )}
+      </div>
+      <div className="flex items-center gap-4 text-base font-medium">
+        <Link to="/" className="hover:text-blue-700">
+          Dashboard
+        </Link>
+        <Link to="/profile" className="hover:text-blue-700">
+          Profile
+        </Link>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="cursor-pointer hover:text-blue-700"
+        >
+          Logout
+        </button>
+      </div>
+      {logoutError && (
+        <p role="alert" className="text-red-700 text-sm w-full">
+          {logoutError}
+        </p>
+      )}
+    </nav>
+  );
 }
 
-export default Navbar
+export default Navbar;

@@ -1,19 +1,29 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from "react-router-dom";
 
 const Sidebar = () => {
   return (
-    <div className='w-48 bg-sky-100 py-2px px-4 flex flex-col h-screen'>
-      <p className='text-lg font-semibold mt-4'>Menu</p>
-      <Link to='/' className='mt-2  cursor-pointer hover:text-blue-500 hover:text-xl'>Dashboard</Link>
-      <Link to='/students' className='mt-2 cursor-pointer hover:text-blue-500 hover:text-xl'>Students</Link>
-      <Link to='/about' className='mt-2 cursor-pointer hover:text-blue-500 hover:text-xl'>About</Link>
-      <Link to='/settings' className='mt-2 cursor-pointer hover:text-blue-500 hover:text-xl'>Settings</Link>
-      <Link to='/crash' className='mt-2 cursor-pointer hover:text-blue-500 hover:text-xl'>Crash test</Link>
-      <Link to='/ai' className='mt-2 cursor-pointer hover:text-blue-500 hover:text-xl'>AI Chat</Link>
+    <aside className="w-full md:w-48 bg-sky-100 py-4 px-4 flex md:flex-col gap-3 md:gap-2 flex-wrap">
+      <p className="text-lg font-semibold w-full md:w-auto">Menu</p>
+      <Link to="/" className="hover:text-blue-700">
+        Dashboard
+      </Link>
+      <Link to="/students" className="hover:text-blue-700">
+        Students
+      </Link>
+      <Link to="/ai" className="hover:text-blue-700">
+        AI Chat
+      </Link>
+      <Link to="/about" className="hover:text-blue-700">
+        About
+      </Link>
+      <Link to="/help" className="hover:text-blue-700">
+        Help
+      </Link>
+      <Link to="/settings" className="hover:text-blue-700">
+        Settings
+      </Link>
+    </aside>
+  );
+};
 
-    </div>
-  )
-}
-
-export default Sidebar
+export default Sidebar;

@@ -1,83 +1,166 @@
+import dotenv from "dotenv";
+dotenv.config({ quiet: true });
 
+import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
-import connectDB from "../config/db.js";
 import app from "../app.js";
-import dotenv from "dotenv";
-dotenv.config({quiet:true});
+import connectDB from "../config/db.js";
 
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-jwt-secret-key-at-least-32-chars";
 
-    beforeAll(async () => {
-        await connectDB();
-    },30000);
+const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
+const OTHER_OBJECT_ID = "507f1f77bcf86cd799439012";
 
-    afterAll(async () => {
-        await mongoose.connection.close();
-    }); 
+function makeAuthCookie(payload) {
+  const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "1h" });
+  return `token=${token}`;
+}
 
-    let studentId;
-    const testStud={
-        name:"test",
-        department:"CSE",
-        age:20,
-        password:"test@123",
-        imageUrl:"",
-        imagePublicId:""}
+describe("Health and Auth Guardrails", () => {
+  test("GET /health returns 200", async () => {
+    const res = await request(app).get("/health");
+    expect(res.statusCode).toBe(200);
+    expect(res.body.status).toBe("healthy");
+  });
 
-    const makeTestStudent = () => ({
-        ...testStud,
-        email:`test-${Date.now()}-${Math.random().toString(16).slice(2)}@gmail.com`,
+  test("Protected routes reject unauthenticated requests with 401", async () => {
+    const endpoints = [
+      ["get", "/api/students"],
+      ["get", "/api/students/profile"],
+      ["get", `/api/students/${VALID_OBJECT_ID}`],
+      ["put", `/api/students/${VALID_OBJECT_ID}`],
+      ["delete", `/api/students/${VALID_OBJECT_ID}`],
+      ["post", "/api/students"],
+      ["post", "/api/students/ai"],
+    ];
+
+    for (const [method, url] of endpoints) {
+      const res = await request(app)[method](url);
+      expect(res.statusCode).toBe(401);
+    }
+  });
+
+  test("Student role is forbidden from admin mutations and other student records", async () => {
+    const studentCookie = makeAuthCookie({ id: VALID_OBJECT_ID, role: "student" });
+
+    const createRes = await request(app)
+      .post("/api/students")
+      .set("Cookie", studentCookie)
+      .send({ name: "A", email: "a@b.com", department: "CS", age: 20, password: "password123" });
+    expect(createRes.statusCode).toBe(403);
+
+    const updateRes = await request(app)
+      .put(`/api/students/${VALID_OBJECT_ID}`)
+      .set("Cookie", studentCookie)
+      .send({ name: "Updated" });
+    expect(updateRes.statusCode).toBe(403);
+
+    const deleteRes = await request(app)
+      .delete(`/api/students/${VALID_OBJECT_ID}`)
+      .set("Cookie", studentCookie);
+    expect(deleteRes.statusCode).toBe(403);
+
+    const otherGetRes = await request(app)
+      .get(`/api/students/${OTHER_OBJECT_ID}`)
+      .set("Cookie", studentCookie);
+    expect(otherGetRes.statusCode).toBe(403);
+  });
+
+  test("Admin receives 400 for invalid ObjectId on detail/update/delete", async () => {
+    const adminCookie = makeAuthCookie({ id: VALID_OBJECT_ID, role: "admin" });
+
+    const getRes = await request(app)
+      .get("/api/students/not-an-id")
+      .set("Cookie", adminCookie);
+    expect(getRes.statusCode).toBe(400);
+
+    const putRes = await request(app)
+      .put("/api/students/not-an-id")
+      .set("Cookie", adminCookie)
+      .send({ name: "Valid Name" });
+    expect(putRes.statusCode).toBe(400);
+
+    const delRes = await request(app)
+      .delete("/api/students/not-an-id")
+      .set("Cookie", adminCookie);
+    expect(delRes.statusCode).toBe(400);
+  });
+
+  test("POST /api/students/register validates input", async () => {
+    const res = await request(app).post("/api/students/register").send({
+      name: "Test",
+      email: "invalid-email",
+      department: "CSE",
+      age: 16,
+      password: "123",
     });
-    const updatedStud={
-        name:"updatedTest",
-        email:"updatedTest",
-        department:"CSE",
-        age:25,
-        password:"updatedTest@123",
-        imageUrl:"",
-        imagePublicId:""}
-    
-    describe("Student API Testing", () => { 
+    expect(res.statusCode).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
 
-        test("GET Students",async()=>{
-            const res = await request(app).get("/api/students")
-        expect(res.statusCode).toBe(200)})
+  test("POST /api/students/ai validates question and handles missing API key", async () => {
+    const studentCookie = makeAuthCookie({ id: VALID_OBJECT_ID, role: "student" });
+    const originalKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
 
-        test("POST Student",async()=>{
-            const res = await request(app).post("/api/students").send(makeTestStudent())
-            expect(res.statusCode).toBe(201)
-            studentId=res.body.student._id})
-        
-        test("PUT Student",async()=>{
-            const res = await request(app).post("/api/students").send(makeTestStudent())
-            expect(res.statusCode).toBe(201)
-            studentId=res.body.student._id
-            const res2 = await request(app).put(`/api/students/${studentId}`).send(updatedStud)
-            expect(res2.statusCode).toBe(200)})
-        
-        
+    try {
+      const emptyRes = await request(app)
+        .post("/api/students/ai")
+        .set("Cookie", studentCookie)
+        .send({ question: "   " });
+      expect(emptyRes.statusCode).toBe(400);
 
-    })
+      const longRes = await request(app)
+        .post("/api/students/ai")
+        .set("Cookie", studentCookie)
+        .send({ question: "a".repeat(1001) });
+      expect(longRes.statusCode).toBe(400);
 
+      const unconfiguredRes = await request(app)
+        .post("/api/students/ai")
+        .set("Cookie", studentCookie)
+        .send({ question: "Hello" });
+      expect(unconfiguredRes.statusCode).toBe(503);
+    } finally {
+      if (originalKey !== undefined) {
+        process.env.GEMINI_API_KEY = originalKey;
+      }
+    }
+  });
+});
 
-// beforeAll(async () => {
-//     await connectDB();
-// });
+const describeIfDb = process.env.MONGO_URI ? describe : describe.skip;
 
-// afterAll(async () => {
-//     await mongoose.connection.close();
-// });
+describeIfDb("Student API DB Integration", () => {
+  beforeAll(async () => {
+    await connectDB();
+  }, 30000);
 
+  afterAll(async () => {
+    await mongoose.connection.close();
+  });
 
-// describe("Student API Testing", () => {
+  test("Register, login, and exclude password from responses", async () => {
+    const uniqueEmail = `test-${Date.now()}@example.com`;
+    const regRes = await request(app).post("/api/students/register").send({
+      name: "Integration Student",
+      email: uniqueEmail,
+      department: "CSE",
+      age: 21,
+      password: "Password123!",
+      role: "admin",
+    });
+    expect(regRes.statusCode).toBe(201);
+    expect(regRes.body.student.password).toBeUndefined();
+    expect(regRes.body.student.role).toBe("student");
 
-//     test("GET /api/student should return a message", async () => {
-//         const res = await request(app).get("/api/student");
-//         expect(res.status).toBe(200);
-//         expect(res.body.message).toBe("Student API Route");
-//     });
-//     test("GET /api/students should return 401", async () => {
-//         const res = await request(app).get("/api/students");
-//         expect(res.status).toBe(401);
-//     });
-// })
+    const loginRes = await request(app).post("/api/students/login").send({
+      email: uniqueEmail,
+      password: "Password123!",
+    });
+    expect(loginRes.statusCode).toBe(200);
+    expect(loginRes.body.student.password).toBeUndefined();
+    expect(loginRes.headers["set-cookie"]).toBeDefined();
+  });
+});

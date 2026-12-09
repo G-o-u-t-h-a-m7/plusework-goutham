@@ -1,8 +1,32 @@
-  const errorHandler = (err,req,res,next) => {
-    console.log(err.message)
-    const statusCode=err.statusCode||500;
+import multer from "multer";
 
-    res.status(500).json({message:err.message||"internal server error",success:false})
+const errorHandler = (err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({
+      success: false,
+      message: err.message || "File upload error",
+    });
   }
 
-  export default errorHandler
+  if (err.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      message: "A record with that value already exists",
+    });
+  }
+
+  if (err.name === "ValidationError" || err.name === "CastError") {
+    return res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
+
+  const statusCode = err.statusCode || 500;
+  return res.status(statusCode).json({
+    success: false,
+    message: err.message || "Internal server error",
+  });
+};
+
+export default errorHandler;

@@ -1,46 +1,82 @@
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_ROLES = new Set(["student", "admin"]);
 
-function validateSchema(req, res, next) {
-    const { name, email, department, age } = req.body || {};
+function validateCommonFields(body, { requireAll }) {
+  const { name, email, department, age, password, role, imageUrl } = body || {};
 
-    // Convert age string into number
+  if (requireAll || name !== undefined) {
+    if (typeof name !== "string" || !name.trim()) {
+      return "Name is required";
+    }
+    body.name = name.trim();
+  }
+
+  if (requireAll || email !== undefined) {
+    if (typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
+      return "Valid email is required";
+    }
+    body.email = email.trim().toLowerCase();
+  }
+
+  if (requireAll || department !== undefined) {
+    if (typeof department !== "string" || !department.trim()) {
+      return "Department is required";
+    }
+    body.department = department.trim();
+  }
+
+  if (requireAll || age !== undefined) {
     const numericAge = Number(age);
-
-    // Validate input types
     if (
-        typeof name !== "string" ||
-        typeof email !== "string" ||
-        typeof department !== "string" ||
-        age === undefined ||
-        age === null ||
-        age === "" ||
-        !Number.isFinite(numericAge)
+      age === undefined ||
+      age === null ||
+      age === "" ||
+      !Number.isInteger(numericAge) ||
+      numericAge < 18 ||
+      numericAge > 50
     ) {
-        return res.status(400).json({
-            message: "Invalid Input type",
-            success: false
-        });
+      return "Age must be a whole number between 18 and 50";
     }
+    body.age = numericAge;
+  }
 
-    // Validate required fields
-    if (!name.trim() || !email.trim() || !department.trim()) {
-        return res.status(400).json({
-            message: "Missing required fields",
-            success: false
-        });
+  if (requireAll) {
+    if (typeof password !== "string" || password.trim().length < 6) {
+      return "Password must be at least 6 characters";
     }
-
-    // Validate age
-    if (numericAge < 18 || numericAge > 50) {
-        return res.status(400).json({
-            message: "Age must be between 18 and 50",
-            success: false
-        });
+  } else if (password !== undefined && password !== "") {
+    if (typeof password !== "string" || password.trim().length < 6) {
+      return "Password must be at least 6 characters";
     }
+  }
 
-    // Store converted age
-    req.body.age = numericAge;
+  if (role !== undefined && !ALLOWED_ROLES.has(role)) {
+    return "Invalid role";
+  }
 
-    next();
+  if (imageUrl !== undefined && typeof imageUrl !== "string") {
+    return "imageUrl must be a string";
+  }
+
+  return null;
 }
 
-export default validateSchema;
+export function validateCreateStudent(req, res, next) {
+  req.body = req.body || {};
+  const errorMessage = validateCommonFields(req.body, { requireAll: true });
+  if (errorMessage) {
+    return res.status(400).json({ message: errorMessage, success: false });
+  }
+  next();
+}
+
+export function validateUpdateStudent(req, res, next) {
+  req.body = req.body || {};
+  const errorMessage = validateCommonFields(req.body, { requireAll: false });
+  if (errorMessage) {
+    return res.status(400).json({ message: errorMessage, success: false });
+  }
+  next();
+}
+
+export default validateCreateStudent;

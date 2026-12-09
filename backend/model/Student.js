@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
-const studentSchema = new mongoose.Schema({
+const studentSchema = new mongoose.Schema(
+  {
     name: {
       type: String,
       required: true,
@@ -18,30 +19,34 @@ const studentSchema = new mongoose.Schema({
       required: true,
       trim: true,
     },
-  age:{
-      type:Number,
-      min:18,
-      max:50,
-      required:true,
+    age: {
+      type: Number,
+      min: 18,
+      max: 50,
+      required: true,
+    },
+    password: {
+      type: String,
+      required: true,
+      select: false,
+    },
+    role: {
+      type: String,
+      enum: ["student", "admin"],
+      default: "student",
+    },
+    imageUrl: {
+      type: String,
+      default: "",
+    },
+    imagePublicId: {
+      type: String,
+      default: "",
+    },
   },
-  password:{
-    type:String,
-    required:true,
-  },
-  role:{
-    type:String,
-    enum:["student","admin"],
-    default:"student"
-  },
-  imageurl:{
-    type:String,
-    default:""
-  },
-  impagePublicId:{
-    type:String,
-    default:""
-  }  
-});
-const student = mongoose.model("Student", studentSchema);
+  { timestamps: true }
+);
 
-export default student;
+const Student = mongoose.model("Student", studentSchema);
+
+export default Student;
