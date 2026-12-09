@@ -32,4 +32,3 @@ This cleaned personal copy is based on the public source repository by [m-pranav
 - Frontend lint: `cd frontend && npm run lint`
 - Frontend build: `cd frontend && npm run build`
 
-Never commit `.env` files, credentials, or generated uploads.
