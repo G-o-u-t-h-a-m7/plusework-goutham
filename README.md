@@ -2,8 +2,6 @@
 
 A MERN application for managing student records, with an Express 5 / Mongoose 9 backend and React 19 / Vite 8 frontend.
 
-This cleaned personal copy is based on the public source repository by [m-pranav-67](https://github.com/m-pranav-67/Student-Management).
-
 ## Project Structure
 
 - `backend/` — Express API, MongoDB models, JWT cookie authentication, RBAC, upload handling, Gemini AI endpoint, and Jest/Supertest suite
