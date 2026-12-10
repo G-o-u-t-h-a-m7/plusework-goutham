@@ -25,7 +25,8 @@ function Register() {
     setSuccess("");
     setIsSubmitting(true);
 
-    const formData = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const formData = new FormData(form);
     const raw = Object.fromEntries(formData.entries());
     const studentData = {
       name: String(raw.name || "").trim(),
@@ -39,7 +40,7 @@ function Register() {
     try {
       await registerStudent(studentData);
       setSuccess("Registration successful. Redirecting to login...");
-      e.currentTarget.reset();
+      form.reset();
       setTimeout(() => navigate("/login"), 1000);
     } catch (err) {
       setError(err.message || "Registration failed");
