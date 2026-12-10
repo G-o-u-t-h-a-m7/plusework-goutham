@@ -4,7 +4,7 @@ FROM node:22-alpine AS build
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --maxsockets=5 || npm install --no-audit --no-fund
 
 ARG VITE_API_URL=http://localhost:5000
 ARG VITE_SOCKET_URL=http://localhost:5000

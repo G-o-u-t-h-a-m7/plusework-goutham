@@ -5,7 +5,7 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --maxsockets=5 || npm install --omit=dev --no-audit --no-fund
 
 
 # Stage 2: Run the backend
