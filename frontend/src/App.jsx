@@ -59,15 +59,18 @@ const App = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-        <p className="text-sm text-gray-600">Checking session...</p>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="flex items-center gap-2.5 text-sm text-slate-600">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" />
+          <span>Checking session...</span>
+        </div>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
         <Routes>
           <Route path="/login" element={<Login onLogin={handleLogin} />} />
           <Route path="/register" element={<Register />} />
@@ -78,23 +81,25 @@ const App = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <Navbar user={user} onLogout={handleLogout} />
       <div className="flex flex-1 flex-col md:flex-row">
         <Sidebar />
-        <main className="flex-1 p-6">
-          <Routes>
-            <Route path="/" element={<DashBoard user={user} />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/students" element={<Students user={user} />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/help" element={<Help />} />
-            <Route path="/profile" element={<Profile initialUser={user} />} />
-            <Route path="/ai" element={<AiChat />} />
-            <Route path="/login" element={<Navigate to="/" replace />} />
-            <Route path="/register" element={<Navigate to="/" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto max-w-5xl">
+            <Routes>
+              <Route path="/" element={<DashBoard user={user} />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/students" element={<Students user={user} />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/help" element={<Help />} />
+              <Route path="/profile" element={<Profile initialUser={user} />} />
+              <Route path="/ai" element={<AiChat />} />
+              <Route path="/login" element={<Navigate to="/" replace />} />
+              <Route path="/register" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
         </main>
       </div>
       <Footer />
