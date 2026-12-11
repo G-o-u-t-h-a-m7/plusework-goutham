@@ -134,7 +134,10 @@ describe("Health and Auth Guardrails", () => {
   });
 });
 
-const describeIfDb = process.env.MONGO_URI ? describe : describe.skip;
+const describeIfDb =
+  process.env.RUN_DB_TESTS === "true" && process.env.MONGO_URI
+    ? describe
+    : describe.skip;
 
 describeIfDb("Student API DB Integration", () => {
   beforeAll(async () => {
@@ -142,7 +145,9 @@ describeIfDb("Student API DB Integration", () => {
   }, 30000);
 
   afterAll(async () => {
-    await mongoose.connection.close();
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.connection.close();
+    }
   });
 
   test("Register, login, and exclude password from responses", async () => {
